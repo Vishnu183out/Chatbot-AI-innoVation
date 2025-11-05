@@ -1,11 +1,12 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import serverless from 'serverless-http';
 
-import { fetchContent } from './aemFetcher.js';
-import { embedText } from './embedder.js';
-import { upsertVectors } from './vectorStore.js';
-import { handleQuery } from './queryHandler.js';
+import { fetchContent } from '../aemFetcher.js';
+import { embedText } from '../embedder.js';
+import { upsertVectors } from '../vectorStore.js';
+import { handleQuery } from '../queryHandler.js';
 
 dotenv.config();
 const app = express();
@@ -24,16 +25,14 @@ app.use(cors({
 }));
 
 app.options('/query', cors());
-
-// JSON body parser
 app.use(express.json());
 
-// Basic test route
+// 🔹 Root route
 app.get('/', (req, res) => {
-  res.json({ message: 'Hello from the server!!;;;' });
+  res.json({ message: 'Hello from the Vercel serverless app!!' });
 });
 
-// GET query test
+// 🔹 GET query test
 app.get('/query', (req, res) => {
   res.json({ success: true });
 });
@@ -41,8 +40,7 @@ app.get('/query', (req, res) => {
 // 🔹 Ingest AEM content (HTML + PDF)
 app.post('/ingest', async (req, res) => {
   try {
-   const contentList = await fetchContent();
-    console.log('Fetched content:', contentList);
+    const contentList = await fetchContent();
     if (!Array.isArray(contentList)) {
       return res.status(500).json({
         error: 'Ingest failed',
@@ -57,10 +55,9 @@ app.post('/ingest', async (req, res) => {
         const url = item.url?.trim() || '';
         const path = item.path?.trim() || '';
         const images = Array.isArray(item.images) ? item.images : [];
-        const videos = Array.isArray(item.videos) ? item.videos : []; 
+        const videos = Array.isArray(item.videos) ? item.videos : [];
         const docs = [];
 
-        // 🔹 HTML ingestion
         if (htmlText && path) {
           docs.push((async () => {
             const embedding = await embedText(htmlText);
@@ -80,7 +77,6 @@ app.post('/ingest', async (req, res) => {
           })());
         }
 
-        // 🔹 PDF ingestion
         if (Array.isArray(item.pdfs)) {
           item.pdfs.forEach((pdf, j) => {
             const pdfText = pdf.text?.trim();
@@ -115,7 +111,7 @@ app.post('/ingest', async (req, res) => {
     await upsertVectors(validDocs);
 
     res.json({
-      status: 'Content ingested successfully!!!!',
+      status: 'Content ingested successfully!',
       count: validDocs.length
     });
   } catch (error) {
@@ -124,9 +120,7 @@ app.post('/ingest', async (req, res) => {
   }
 });
 
-
-//  POST query endpoint
-
+// 🔹 Query endpoint
 app.post('/query', async (req, res) => {
   const { question } = req.body;
   if (!question || typeof question !== 'string') {
@@ -139,6 +133,7 @@ app.post('/query', async (req, res) => {
   res.send(result);
 });
 
-// 🔹 Start server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Agentic AI server runningg on port ${PORT}`));
+// ❌ REMOVE app.listen()
+// ✅ Instead, export for Vercel serverless handler
+export const handler = serverless(app);
+export default app;
