@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/gen-ai';
+import { GoogleGenAI } from '@google/genai';
 import { embedText } from './embedder.js';
 import { querySimilarVectors } from './vectorStore.js';
 import dotenv from 'dotenv';
