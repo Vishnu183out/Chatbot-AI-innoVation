@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/gen-ai";
+import { GoogleGenerativeAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
